@@ -1,0 +1,52 @@
+# Ollama is NOT containerized by default — it runs on the host machine and
+# is reached via host.docker.internal (see .env.example / OLLAMA_BASE_URL).
+# An optional containerized Ollama service is commented out at the bottom.
+#
+# The vector store is Chroma, running embedded inside the backend process
+# (no separate container) — it persists to ./data/chroma on the host via
+# the volume mount below.
+
+services:
+  backend:
+    build: ./backend
+    container_name: rag-backend
+    env_file:
+      - .env
+    environment:
+      # Belt-and-suspenders alongside the Settings() call in ingest.py —
+      # chromadb's telemetry client is a module-level singleton that can
+      # initialize before our code runs, so the env var is the reliable path.
+      ANONYMIZED_TELEMETRY: "False"
+    extra_hosts:
+      # Makes host.docker.internal resolve on Linux too (Mac/Windows have it by default).
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+
+  frontend:
+    build: ./frontend
+    container_name: rag-frontend
+    depends_on:
+      - backend
+    environment:
+      BACKEND_URL: http://backend:8000
+    ports:
+      - "8501:8501"
+
+  # --- Optional: containerized Ollama instead of host install ---
+  # Uncomment if you'd rather run Ollama inside Docker. You will need to
+  # `docker compose exec ollama ollama pull <model>` to repopulate models,
+  # and switch OLLAMA_BASE_URL to http://ollama:11434 in .env.
+  #
+  # ollama:
+  #   image: ollama/ollama:latest
+  #   container_name: ollama
+  #   ports:
+  #     - "11434:11434"
+  #   volumes:
+  #     - ollama_data:/root/.ollama
+  #
+  # volumes:
+  #   ollama_data:

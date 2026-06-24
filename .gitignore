@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+data/*
+!data/.gitkeep
+*.log
+.claude/
+
+# Local sample/test files used during development — not part of the app
+download-book.py
+king_james_bible.txt
+frankenstein.txt
+docker-instruct.pdf
+Human-Nutrition-2020-Edition.pdf
